@@ -67,8 +67,6 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
     var tokenInput by remember { mutableStateOf("") }
     var checkingToken by remember { mutableStateOf(false) }
     var syncMsg by remember { mutableStateOf<String?>(null) }
-    var checkingUpdate by remember { mutableStateOf(false) }
-    var updateMsg by remember { mutableStateOf<String?>(null) }
 
     var driveMessage by remember { mutableStateOf<String?>(null) }
     // Google's consent screen; on approval Drive uploads start working.
@@ -174,23 +172,6 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                             checkingToken = false
                         }
                     }) { Text(if (checkingToken) "Checking…" else "Save Token") }
-                }
-
-                HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                Section("Updates")
-                Text("Version ${Updater.installedName(ctx)}. Checks GitHub once a day.", fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val upd = model.update
-                if (upd != null) {
-                    Text(model.updateError ?: if (model.updating) "Downloading…" else "Version ${upd.code} is available",
-                        fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp))
-                    SmallButton(enabled = !model.updating, onClick = { model.installUpdate(ctx) }) { Text("Install Update") }
-                } else {
-                    updateMsg?.let { Text(it, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp)) }
-                    SmallButton(enabled = !checkingUpdate, onClick = {
-                        checkingUpdate = true
-                        scope.launch { updateMsg = model.checkForUpdate(); checkingUpdate = false }
-                    }) { Text(if (checkingUpdate) "Checking…" else "Check for Updates") }
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))

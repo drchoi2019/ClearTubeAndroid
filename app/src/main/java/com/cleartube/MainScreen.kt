@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -41,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,19 +118,6 @@ fun MainScreen(model: AppModel, fullscreen: Boolean, onRotate: (landscape: Boole
     }
 
     if (showSettings) SettingsDialog(model) { showSettings = false }
-    val ctx = LocalContext.current
-    val upd = model.update
-    if (upd != null && !showSettings) {
-        AlertDialog(
-            onDismissRequest = { model.update = null },
-            title = { Text("Update available") },
-            text = { Text(model.updateError ?: if (model.updating) "Downloading…" else "Version ${upd.code} is available. Install it now?") },
-            confirmButton = {
-                TextButton(enabled = !model.updating, onClick = { model.installUpdate(ctx) }) { Text("Install") }
-            },
-            dismissButton = { TextButton(onClick = { model.update = null }) { Text("Later") } },
-        )
-    }
 }
 
 @Composable

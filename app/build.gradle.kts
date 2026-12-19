@@ -12,8 +12,8 @@ android {
         applicationId = "com.cleartube"
         minSdk = 31
         targetSdk = 36
-        // CI passes -PversionCode=<run number> so each GitHub release is newer than the last.
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        // Minutes since the epoch minus 29,000,000: every local build is newer than the last, so adb install -r never downgrades.
+        versionCode = ((System.currentTimeMillis() / 60_000L) - 29_000_000L).toInt()
         versionName = "0.1.$versionCode"
     }
 

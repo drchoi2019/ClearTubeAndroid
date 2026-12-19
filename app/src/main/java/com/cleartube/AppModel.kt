@@ -81,9 +81,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Last favorites sync result for Settings. */
     var favSyncStatus by mutableStateOf<String?>(null)
     private var favPushJob: Job? = null
-    /** A newer release found by the update check; shows the update dialog. */
-    var update by mutableStateOf<Updater.Release?>(null)
-    var updating by mutableStateOf(false)
     val downloads = AudioDownloads(app, settings)
 
     var tab by mutableStateOf(AppTab.FAVORITES)
@@ -252,12 +249,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             favPushJob?.cancel()
             favPushJob = viewModelScope.launch { delay(2000); syncFavorites() }
         }
-        viewModelScope.launch {
-            if (Updater.autoCheckDue(getApplication())) runCatching { update = Updater.newer(getApplication()) }
-        }
     }
 
-    // ---------------------------------------------------------------- Favorites sync / updates
+    // ---------------------------------------------------------------- Favorites sync
 
     /** Called on app start and whenever the app comes to the foreground. */
     fun syncFavorites() {
@@ -265,27 +259,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             favSyncStatus = runCatching { favSync.sync() }.getOrElse { "Sync failed: ${it.message}" }
         }
     }
-
-    /** Manual check from Settings. Returns a status line; sets [update] when one exists. */
-    suspend fun checkForUpdate(): String = runCatching {
-        update = Updater.newer(getApplication())
-        if (update == null) "Up to date" else "Version ${update!!.code} is available"
-    }.getOrElse { "Check failed: ${it.message}" }
-
-    fun installUpdate(context: android.content.Context) {
-        val r = update ?: return
-        if (updating) return
-        updating = true
-        viewModelScope.launch {
-            runCatching {
-                val file = Updater.download(getApplication(), r)
-                if (Updater.install(context, file)) update = null
-            }.onFailure { updateError = it.message ?: "Update failed" }
-            updating = false
-        }
-    }
-
-    var updateError by mutableStateOf<String?>(null)
 
     /**
      * Connecting a controller adds the session to PlaybackService, which then posts the media
