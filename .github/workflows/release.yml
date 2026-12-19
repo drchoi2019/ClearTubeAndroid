@@ -1,0 +1,86 @@
+# Builds a signed APK and publishes it as release "v<run number>" (the app's update check reads it).
+# Daily: if a newer NewPipeExtractor exists, bumps it (and its nanojson pin) first, then builds.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  schedule:
+    - cron: '0 18 * * *'   # 03:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump NewPipeExtractor
+        id: bump
+        run: |
+          f=app/build.gradle.kts
+          cur=$(grep -o 'NewPipeExtractor:v[0-9.]*' $f | cut -d: -f2)
+          latest=$(gh api repos/TeamNewPipe/NewPipeExtractor/releases/latest --jq .tag_name)
+          echo "current=$cur latest=$latest"
+          if [ -n "$latest" ] && [ "$latest" != "$cur" ]; then
+            nano=$(curl -fsSL "https://raw.githubusercontent.com/TeamNewPipe/NewPipeExtractor/$latest/gradle/libs.versions.toml" \
+              | grep '^teamnewpipe-nanojson' | cut -d'"' -f2)
+            sed -i "s/NewPipeExtractor:$cur/NewPipeExtractor:$latest/" $f
+            [ -n "$nano" ] && sed -i -E "s/(TeamNewPipe:nanojson:)[0-9a-f]+/\1$nano/" $f
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip scheduled run without changes
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.bump.outputs.changed }}" != "true" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.gate.outputs.build == 'true'
+
+      - name: Build signed APK
+        if: steps.gate.outputs.build == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p keystore
+          echo "$KEYSTORE_B64" | base64 -d > keystore/debug.keystore
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk ClearTube.apk
+
+      - name: Commit extractor bump
+        if: steps.gate.outputs.build == 'true' && steps.bump.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump NewPipeExtractor to ${{ steps.bump.outputs.version }}"
+          git push
+
+      - name: Publish release
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          gh release create "v${{ github.run_number }}" ClearTube.apk \
+            --title "ClearTube ${{ github.run_number }}" \
+            --notes "Built from ${{ github.sha }}${{ steps.bump.outputs.version && format(' with NewPipeExtractor {0}', steps.bump.outputs.version) || '' }}"
