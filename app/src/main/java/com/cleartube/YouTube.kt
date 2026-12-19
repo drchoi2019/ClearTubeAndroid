@@ -255,7 +255,7 @@ object YouTube {
         fun commit(e: org.schabi.newpipe.extractor.InfoItemExtractor) {
             collector.reset()
             collector.commit(e)
-            collector.items.firstOrNull()?.let(::toVideo)?.let(out::add)
+            collector.getItems().firstOrNull()?.let(::toVideo)?.let(out::add)
         }
         when {
             item.has("videoRenderer") -> commit(YoutubeStreamInfoItemExtractor(item.getObject("videoRenderer"), parser))
