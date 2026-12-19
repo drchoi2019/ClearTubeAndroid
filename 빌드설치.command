@@ -24,7 +24,9 @@ fi
 
 # 2) 빌드
 echo "▶ 빌드"
-./gradlew assembleDebug || fail "빌드 실패 (위 로그 확인)"
+# 앱 내 업데이트(GitHub 릴리스 v<번호>)로 깔린 것보다 낮으면 설치가 거부되니, 최신 릴리스 번호를 같이 쓴다
+LATEST=$(curl -fsS https://api.github.com/repos/drchoi2019/ClearTubeAndroid/releases/latest 2>/dev/null | grep -o '"tag_name": *"v[0-9]*' | grep -o '[0-9]*$')
+./gradlew assembleDebug -PversionCode=${LATEST:-1} || fail "빌드 실패 (위 로그 확인)"
 [ -f "$APK" ] || fail "APK 가 없어요: $APK"
 
 # 3) 기기 확인
@@ -45,7 +47,14 @@ elif ! echo "$OUT" | grep -q Success; then
   fail "설치 실패"
 fi
 
-# 5) 실행
-"$ADB" shell am start -n $PKG/.MainActivity >/dev/null
+# 5) 실행 (맥의 공유 GitHub 토큰이 있으면 앱에 같이 넘겨 즐겨찾기 업로드를 켠다)
+TOKEN_FILE="$HOME/Library/Application Support/SharedGitHub/token"
+if [ -s "$TOKEN_FILE" ]; then
+  "$ADB" shell am start -n $PKG/.MainActivity --es githubToken "$(tr -d '[:space:]' < "$TOKEN_FILE")" >/dev/null
+  echo "▶ 공유 GitHub 토큰을 앱에 넣었어요 (즐겨찾기 동기화 켜짐)"
+else
+  "$ADB" shell am start -n $PKG/.MainActivity >/dev/null
+  echo "▶ 공유 GitHub 토큰이 없어 즐겨찾기는 받아오기만 해요 ($TOKEN_FILE)"
+fi
 echo "\n✅ 설치하고 실행했어요"
 sleep 2

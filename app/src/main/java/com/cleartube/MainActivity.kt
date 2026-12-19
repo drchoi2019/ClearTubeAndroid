@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -25,7 +26,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        takeSharedToken()
         model.syncFavorites()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (takeSharedToken()) model.syncFavorites()
+    }
+
+    /** 빌드설치.command passes the Mac's shared GitHub token as an extra; saved once, then removed from the intent. */
+    private fun takeSharedToken(): Boolean {
+        val t = intent?.getStringExtra(EXTRA_TOKEN)?.trim() ?: return false
+        intent.removeExtra(EXTRA_TOKEN)
+        if (!t.startsWith("github_pat_") || t == model.favSync.token) return false
+        model.favSync.saveToken(t)
+        return true
+    }
+
+    companion object {
+        const val EXTRA_TOKEN = "githubToken"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
