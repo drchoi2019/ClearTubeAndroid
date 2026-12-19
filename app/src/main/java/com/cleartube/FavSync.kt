@@ -21,8 +21,8 @@ import java.util.Locale
  */
 class FavSync(private val context: Context, private val store: FavoritesStore) {
     companion object {
-        const val REPO = "drchoi2019/cleartube-data"
-        const val PATH = "favorites.json"
+        const val REPO = "drchoi2019/apps-data"
+        const val PATH = "cleartube/favorites.json"
         private const val API = "https://api.github.com/repos/$REPO/contents/$PATH"
         private val JSON = "application/json; charset=utf-8".toMediaType()
     }
