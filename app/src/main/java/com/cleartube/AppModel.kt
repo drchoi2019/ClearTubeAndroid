@@ -1,6 +1,9 @@
 package com.cleartube
 
 import android.app.Application
+import androidx.media3.session.SessionToken
+import androidx.media3.session.MediaController
+import android.content.ComponentName
 import androidx.annotation.OptIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -284,7 +287,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     var updateError by mutableStateOf<String?>(null)
 
+    /**
+     * Connecting a controller adds the session to PlaybackService, which then posts the media
+     * notification (also shown on the lock screen) while something is loaded.
+     */
+    private val sessionController = MediaController.Builder(
+        app, SessionToken(app, ComponentName(app, PlaybackService::class.java)),
+    ).buildAsync()
+
     override fun onCleared() {
+        MediaController.releaseFuture(sessionController)
         player.removeListener(playerListener)
     }
 

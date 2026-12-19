@@ -66,6 +66,7 @@ class PlaybackService : MediaSessionService() {
         session?.player?.run {
             pause()
             stop()
+            clearMediaItems()   // no media left → the notification goes away too
         }
         stopSelf()
     }
