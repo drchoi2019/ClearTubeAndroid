@@ -43,6 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalTextStyle
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -133,9 +138,9 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                 Text(driveMessage ?: if (s.driveConnected) "Google Drive: connected" else "Google Drive: not connected",
                     fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp))
                 if (s.driveConnected) {
-                    OutlinedButton(onClick = { s.saveDriveConnected(false) }) { Text("Disconnect") }
+                    SmallButton(onClick = { s.saveDriveConnected(false) }) { Text("Disconnect") }
                 } else {
-                    OutlinedButton(onClick = { connectDrive() }) { Text("Connect Google Drive") }
+                    SmallButton(onClick = { connectDrive() }) { Text("Connect Google Drive") }
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
@@ -148,15 +153,15 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                     fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp))
                 if (hasToken) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
-                        OutlinedButton(onClick = { model.favSync.saveToken(null); hasToken = false; syncMsg = null }) { Text("Remove Token") }
+                        SmallButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
+                        SmallButton(onClick = { model.favSync.saveToken(null); hasToken = false; syncMsg = null }) { Text("Remove Token") }
                     }
                 } else {
-                    OutlinedButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
+                    SmallButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
                     OutlinedTextField(value = tokenInput, onValueChange = { tokenInput = it }, singleLine = true,
                         placeholder = { Text("github_pat_…") }, visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
-                    OutlinedButton(enabled = tokenInput.isNotBlank() && !checkingToken, onClick = {
+                    SmallButton(enabled = tokenInput.isNotBlank() && !checkingToken, onClick = {
                         val t = tokenInput.trim()
                         checkingToken = true
                         scope.launch {
@@ -179,10 +184,10 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                 if (upd != null) {
                     Text(model.updateError ?: if (model.updating) "Downloading…" else "Version ${upd.code} is available",
                         fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp))
-                    OutlinedButton(enabled = !model.updating, onClick = { model.installUpdate(ctx) }) { Text("Install Update") }
+                    SmallButton(enabled = !model.updating, onClick = { model.installUpdate(ctx) }) { Text("Install Update") }
                 } else {
                     updateMsg?.let { Text(it, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp)) }
-                    OutlinedButton(enabled = !checkingUpdate, onClick = {
+                    SmallButton(enabled = !checkingUpdate, onClick = {
                         checkingUpdate = true
                         scope.launch { updateMsg = model.checkForUpdate(); checkingUpdate = false }
                     }) { Text(if (checkingUpdate) "Checking…" else "Check for Updates") }
@@ -203,7 +208,7 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                     "Thumbnails: ${images?.let { Formatter.formatFileSize(ctx, it) } ?: "…"} " +
                     "(max ${Formatter.formatFileSize(ctx, ClearTubeApp.IMAGE_CACHE_BYTES)})",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
-                OutlinedButton(enabled = !clearing, onClick = { confirmClear = true }) {
+                SmallButton(enabled = !clearing, onClick = { confirmClear = true }) {
                     Text(if (clearing) "Clearing…" else "Clear Cache")
                 }
                 Text("Downloads and favorites are not affected.", fontSize = 12.sp,
@@ -230,6 +235,16 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Outlined button with 2/3-size text and tight padding, so labels stay on one line. */
+@Composable
+private fun SmallButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+        modifier = Modifier.heightIn(min = 30.dp)) {
+        ProvideTextStyle(LocalTextStyle.current.copy(fontSize = 9.sp)) { content() }
     }
 }
 
