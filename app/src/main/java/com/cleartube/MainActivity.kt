@@ -91,8 +91,10 @@ class MainActivity : ComponentActivity() {
             }
 
             ClearTubeTheme(dark) {
-                MainScreen(model, fullscreen, onPortrait = {
-                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                MainScreen(model, fullscreen, onRotate = { land ->
+                    if (land && model.current?.kind == ResultKind.SHORT) return@MainScreen
+                    requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 })
             }
         }

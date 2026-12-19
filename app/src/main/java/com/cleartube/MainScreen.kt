@@ -66,13 +66,13 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.delay
 
 @Composable
-fun MainScreen(model: AppModel, fullscreen: Boolean, onPortrait: () -> Unit) {
+fun MainScreen(model: AppModel, fullscreen: Boolean, onRotate: (landscape: Boolean) -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     val bg = MaterialTheme.colorScheme.background
 
     if (fullscreen) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            PlayerSurface(model, Modifier.fillMaxSize(), onPortrait = onPortrait)
+            PlayerSurface(model, Modifier.fillMaxSize(), fullscreen = true, onRotate = onRotate)
         }
         return
     }
@@ -83,7 +83,8 @@ fun MainScreen(model: AppModel, fullscreen: Boolean, onPortrait: () -> Unit) {
             PlayerSurface(
                 model,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
-                onPortrait = onPortrait,
+                fullscreen = false,
+                onRotate = onRotate,
             )
             VideoInfo(model)
         }
@@ -184,7 +185,7 @@ private fun SleepButton(model: AppModel) {
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayerSurface(model: AppModel, modifier: Modifier, onPortrait: () -> Unit) {
+private fun PlayerSurface(model: AppModel, modifier: Modifier, fullscreen: Boolean, onRotate: (landscape: Boolean) -> Unit) {
     // Thumbnail shown by PlayerView when there is no video track (Audio mode).
     val ctx = LocalContext.current
     var artwork by remember { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
@@ -199,7 +200,8 @@ private fun PlayerSurface(model: AppModel, modifier: Modifier, onPortrait: () ->
         delay(1000)
         gestureBadge = null
     }
-    val currentOnPortrait by rememberUpdatedState(onPortrait)
+    val currentOnRotate by rememberUpdatedState(onRotate)
+    val isFullscreen by rememberUpdatedState(fullscreen)
     val showBadge by rememberUpdatedState { text: String ->
         gestureBadge = text
         gestureBadgeTrigger += 1
@@ -257,8 +259,24 @@ private fun PlayerSurface(model: AppModel, modifier: Modifier, onPortrait: () ->
                             return true
                         }
 
+                        // Long press or swipe up: portrait ↔ landscape fullscreen. Swipe down also leaves fullscreen.
+                        fun canRotate() = !model.settings.audioOnly && !model.playingLocalAudio
+
                         override fun onLongPress(e: MotionEvent) {
-                            if (!model.settings.audioOnly && !model.playingLocalAudio) currentOnPortrait()
+                            if (canRotate()) currentOnRotate(!isFullscreen)
+                        }
+
+                        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                            val start = e1 ?: return false
+                            val dy = e2.y - start.y
+                            val dx = e2.x - start.x
+                            if (!canRotate() || kotlin.math.abs(dy) < height * 0.15f || kotlin.math.abs(dy) < kotlin.math.abs(dx) * 1.5f) return false
+                            when {
+                                dy < 0 -> currentOnRotate(!isFullscreen)
+                                isFullscreen -> currentOnRotate(false)
+                                else -> return false
+                            }
+                            return true
                         }
                     })
                     setOnTouchListener { _, event ->
