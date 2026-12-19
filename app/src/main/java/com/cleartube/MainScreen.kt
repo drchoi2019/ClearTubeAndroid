@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,7 +81,9 @@ fun MainScreen(model: AppModel, fullscreen: Boolean, onRotate: (landscape: Boole
 
     Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar(model, onSettings = { showSettings = true })
-        if (model.current != null) {
+        // While the keyboard is up, hide the player so the search field keeps its room (playback continues).
+        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (model.current != null && !imeVisible) {
             PlayerSurface(
                 model,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),

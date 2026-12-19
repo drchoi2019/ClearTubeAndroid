@@ -301,6 +301,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun goHome() {
+        // A true start screen: stop playback and drop the player area entirely.
+        playJob?.cancel()
+        player.stop()
+        player.clearMediaItems()
+        current = null
+        queue = emptyList(); queueIndex = -1; queueTitle = null
+        downloadQueue = emptyList()
+        playingLocalAudio = false
+        resolved = null
+        segments = emptyList()
+        skipped.clear()
+        loadingVideo = false
+        playError = null
+        comments.clear()
+        commentsLoading = false
+        commentsError = null
         pages.clear()
         favPath = emptyList()
         tab = AppTab.FAVORITES
