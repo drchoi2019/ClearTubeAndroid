@@ -258,7 +258,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Called on app start and whenever the app comes to the foreground. */
     fun syncFavorites() {
-        if (favSync.token == null) return
         viewModelScope.launch {
             favSyncStatus = runCatching { favSync.sync() }.getOrElse { "Sync failed: ${it.message}" }
         }

@@ -140,17 +140,19 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
 
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
                 Section("Favorites sync")
-                Text("Shared with the Mac app through GitHub (${FavSync.REPO}). Paste a fine-grained token " +
-                    "with Contents: Read and write on that repository. The last save wins.",
+                Text("Shared with the Mac app through the public GitHub repository ${FavSync.REPO}. " +
+                    "Downloading needs nothing. To upload changes made on this phone, paste the shared GitHub token " +
+                    "of my apps (fine-grained, all repositories, Contents: Read and write). The last save wins.",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(syncMsg ?: model.favSyncStatus ?: if (hasToken) "Upload: on" else "Upload: off (download only)",
+                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 4.dp))
                 if (hasToken) {
-                    Text(syncMsg ?: model.favSyncStatus ?: "Connected", fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(vertical = 4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
-                        OutlinedButton(onClick = { model.favSync.saveToken(null); hasToken = false; syncMsg = null }) { Text("Disconnect") }
+                        OutlinedButton(onClick = { model.favSync.saveToken(null); hasToken = false; syncMsg = null }) { Text("Remove Token") }
                     }
                 } else {
+                    OutlinedButton(onClick = { syncMsg = null; model.syncFavorites() }) { Text("Sync Now") }
                     OutlinedTextField(value = tokenInput, onValueChange = { tokenInput = it }, singleLine = true,
                         placeholder = { Text("github_pat_…") }, visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
@@ -167,7 +169,6 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                             checkingToken = false
                         }
                     }) { Text(if (checkingToken) "Checking…" else "Save Token") }
-                    syncMsg?.let { Text(it, fontSize = 13.sp) }
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))

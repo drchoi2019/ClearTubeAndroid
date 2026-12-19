@@ -73,8 +73,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:21.6.0")
 
     // YouTube 접근
-    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
-    // Extractor uses nanojson as "implementation" → the app must add it to call its JSON helpers (same commit as v0.27.1)
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.2")
+    // Extractor uses nanojson as "implementation" → the app must add it to call its JSON helpers (same commit as v0.27.2)
     implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 

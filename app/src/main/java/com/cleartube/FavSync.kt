@@ -14,7 +14,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Favorites shared with the Mac app through one file in a private GitHub repository.
+ * Favorites shared with the Mac app through one file in a public GitHub repository
+ * (anyone can read it; a token is needed only to upload).
  * Last save wins: a local change always overwrites the remote file; a remote change
  * (new sha) replaces local favorites when nothing local is waiting to be pushed.
  * The first sync on this phone takes the remote file (after backing up the local one).
@@ -47,14 +48,15 @@ class FavSync(private val context: Context, private val store: FavoritesStore) {
 
     /** Pushes pending local changes, otherwise pulls a newer remote file. Returns a status line. */
     suspend fun sync(): String = withContext(Dispatchers.IO) {
-        val t = token ?: return@withContext "Not connected"
-        if (dirty && remoteSha != null) {
+        // The repository is public: reading needs no token, uploading does.
+        val t = token
+        if (t != null && dirty && remoteSha != null) {
             push(t)
             return@withContext "Uploaded"
         }
         val remote = get(t)
         when {
-            remote == null -> { push(t); "Uploaded" }
+            remote == null -> if (t != null) { push(t); "Uploaded" } else "Nothing on GitHub yet"
             remote.first == remoteSha -> "Up to date"
             else -> {
                 if (remoteSha == null) backupLocal()
@@ -85,7 +87,7 @@ class FavSync(private val context: Context, private val store: FavoritesStore) {
         dirty = false
     }
 
-    private fun get(t: String): Pair<String, String>? = try {
+    private fun get(t: String?): Pair<String, String>? = try {
         val o = JSONObject(call(t, Request.Builder().url("$API?ref=main")))
         o.getString("sha") to String(Base64.decode(o.optString("content"), Base64.DEFAULT))
     } catch (e: HttpError) {
@@ -102,12 +104,12 @@ class FavSync(private val context: Context, private val store: FavoritesStore) {
         return o.getJSONObject("content").getString("sha")
     }
 
-    private fun call(t: String, b: Request.Builder): String {
-        val req = b.header("Accept", "application/vnd.github+json")
+    private fun call(t: String?, b: Request.Builder): String {
+        b.header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("Authorization", "Bearer $t")
             .header("Cache-Control", "no-cache")
-            .build()
+        if (t != null) b.header("Authorization", "Bearer $t")
+        val req = b.build()
         Net.client.newCall(req).execute().use { r ->
             val text = r.body?.string().orEmpty()
             if (!r.isSuccessful) {

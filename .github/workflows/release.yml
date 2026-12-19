@@ -37,6 +37,12 @@ jobs:
               | grep '^teamnewpipe-nanojson' | cut -d'"' -f2)
             sed -i "s/NewPipeExtractor:$cur/NewPipeExtractor:$latest/" $f
             [ -n "$nano" ] && sed -i -E "s/(TeamNewPipe:nanojson:)[0-9a-f]+/\1$nano/" $f
+            # The extractor's Kotlin stdlib must not be newer than our Kotlin compiler.
+            kt=$(curl -fsSL "https://raw.githubusercontent.com/TeamNewPipe/NewPipeExtractor/$latest/gradle/libs.versions.toml" \
+              | grep '^kotlin = ' | cut -d'"' -f2)
+            ours=$(grep -o 'kotlin.android") version "[0-9.]*' build.gradle.kts | grep -o '[0-9.]*$')
+            newer=$(printf '%s\n%s\n' "$ours" "$kt" | sort -V | tail -1)
+            [ -n "$kt" ] && [ "$newer" = "$kt" ] && sed -i -E "s/(id\(\"org.jetbrains.kotlin.(android|plugin.compose)\"\) version )\"[0-9.]+\"/\1\"$kt\"/" build.gradle.kts
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "version=$latest" >> "$GITHUB_OUTPUT"
           fi
